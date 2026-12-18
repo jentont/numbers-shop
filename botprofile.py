@@ -27,76 +27,21 @@ NAME = "Solutions Numbers"
 
 #: Короткое описание — видно в профиле бота и при пересылке ссылки (до 120 символов).
 SHORT = {
-    "ru": "Telegram-аккаунты 50+ стран. Мгновенная выдача, цены на {m}% выше маркета, гарантия 24 часа.",
-    "en": "Telegram accounts from 50+ countries. Instant delivery, {m}% above market price, 24h guarantee.",
-    "es": "Cuentas de Telegram de 50+ países. Entrega al instante, {m}% sobre el mercado, garantía 24 h.",
-    "ar": "حسابات تيليجرام من أكثر من 50 دولة. تسليم فوري، أعلى من السوق بـ{m}% فقط، ضمان 24 ساعة.",
-    "hi": "50+ देशों के Telegram अकाउंट। तुरंत डिलीवरी, बाज़ार से सिर्फ़ {m}% ज़्यादा, 24 घंटे की गारंटी।",
-    "zh": "50 多个国家的 Telegram 账号。即时发货，仅比市场价高 {m}%，24 小时保障。",
+    "ru": "Солик на связи. Проверяйте баланс, следите за заказами и пишите в поддержку прямо в Mini App.",
+    "en": "Solik is here. Check your balance, track orders and contact support in the Mini App.",
+    "es": "Solik está aquí. Consulta tu saldo, revisa tus pedidos y contacta con soporte en la Mini App.",
+    "ar": "سوليك معك. راجع رصيدك وتابع طلباتك وتواصل مع الدعم من التطبيق المصغر.",
+    "hi": "सोलिक आपके साथ है। मिनी ऐप में बैलेंस देखें, ऑर्डर ट्रैक करें और सहायता लें।",
+    "zh": "Solik 在线。查看余额、跟踪订单或联系小程序客服。",
 }
 
-#: Описание — экран «Что умеет этот бот?» до нажатия «Старт» (до 512 символов).
 LONG = {
-    "ru": (
-        "Solutions Numbers — маркет Telegram-аккаунтов 50+ стран.\n\n"
-        "— Россия +7, СНГ, Европа, Азия, Америка: фильтры и сортировка по цене\n"
-        "— Мгновенная выдача: номер ваш сразу после оплаты\n"
-        "— Код входа приходит прямо в приложение\n"
-        "— Каждый аккаунт проверен, гарантия 24 часа\n"
-        "— Оплата: CryptoBot, xRocket, Tonkeeper, Telegram Stars\n"
-        "— Конкурс каждый день и аккаунт бесплатно за друзей\n\n"
-        "Нажмите «Старт», чтобы открыть маркет."
-    ),
-    "en": (
-        "Solutions Numbers is a marketplace of Telegram accounts from 50+ countries.\n\n"
-        "— Russia +7, CIS, Europe, Asia, Americas: filters and price sorting\n"
-        "— Instant delivery: the number is yours right after payment\n"
-        "— The login code arrives right in the app\n"
-        "— Every account is checked, 24-hour guarantee\n"
-        "— Pay with CryptoBot, xRocket, Tonkeeper or Telegram Stars\n"
-        "— Daily giveaway and a free account for inviting friends\n\n"
-        "Tap Start to open the market."
-    ),
-    "es": (
-        "Solutions Numbers: mercado de cuentas de Telegram de más de 50 países.\n\n"
-        "— Rusia +7, CEI, Europa, Asia, América: filtros y orden por precio\n"
-        "— Entrega instantánea: el número es tuyo nada más pagar\n"
-        "— El código de acceso llega directamente a la app\n"
-        "— Cada cuenta verificada, garantía de 24 horas\n"
-        "— Pago con CryptoBot, xRocket, Tonkeeper o Telegram Stars\n"
-        "— Sorteo diario y cuenta gratis por invitar amigos\n\n"
-        "Pulsa «Iniciar» para abrir el mercado."
-    ),
-    "ar": (
-        "Solutions Numbers — متجر حسابات تيليجرام من أكثر من 50 دولة.\n\n"
-        "— روسيا +7، رابطة الدول، أوروبا، آسيا، الأمريكتان: فلاتر وترتيب حسب السعر\n"
-        "— تسليم فوري: الرقم لك فور الدفع\n"
-        "— رمز الدخول يصل مباشرة إلى التطبيق\n"
-        "— كل حساب مُفحوص، ضمان 24 ساعة\n"
-        "— الدفع عبر CryptoBot أو xRocket أو Tonkeeper أو نجوم تيليجرام\n"
-        "— سحب يومي وحساب مجاني مقابل دعوة الأصدقاء\n\n"
-        "اضغط «ابدأ» لفتح المتجر."
-    ),
-    "hi": (
-        "Solutions Numbers — 50+ देशों के Telegram अकाउंट का मार्केट।\n\n"
-        "— रूस +7, CIS, यूरोप, एशिया, अमेरिका: फ़िल्टर और कीमत से सॉर्ट\n"
-        "— तुरंत डिलीवरी: भुगतान के तुरंत बाद नंबर आपका\n"
-        "— लॉगिन कोड सीधे ऐप में आता है\n"
-        "— हर अकाउंट जाँचा हुआ, 24 घंटे की गारंटी\n"
-        "— भुगतान: CryptoBot, xRocket, Tonkeeper या Telegram Stars\n"
-        "— रोज़ गिवअवे और दोस्तों को बुलाने पर मुफ़्त अकाउंट\n\n"
-        "मार्केट खोलने के लिए «Start» दबाएँ।"
-    ),
-    "zh": (
-        "Solutions Numbers——50 多个国家的 Telegram 账号商城。\n\n"
-        "— 俄罗斯 +7、独联体、欧洲、亚洲、美洲：支持筛选和按价格排序\n"
-        "— 即时发货：付款后号码立即归你\n"
-        "— 登录验证码直接显示在应用内\n"
-        "— 每个账号都经过检测，24 小时保障\n"
-        "— 支持 CryptoBot、xRocket、Tonkeeper 和 Telegram Stars 付款\n"
-        "— 每日抽奖，邀请好友免费得账号\n\n"
-        "点击「开始」打开商城。"
-    ),
+    "ru": "Привет, я Солик!\n\nВ «Покупках» можно посмотреть статус заказа, а в «Кошельке» — баланс и историю операций.\n\nЕсли что-то пошло не так, откройте заказ и нажмите «Проблема с заказом». Укажите номер заказа. Пароли и коды входа никому не отправляйте.",
+    "en": "Hi, I’m Solik!\n\nCheck your order status in Purchases and your balance and transaction history in Wallet.\n\nNeed help? Open the order and select Order issue. Share only your order number. Never send passwords or login codes.",
+    "es": "¡Hola, soy Solik!\n\nConsulta tus pedidos en Compras y tu saldo y movimientos en Billetera.\n\nSi necesitas ayuda, abre el pedido y pulsa «Problema con el pedido». Indica solo el número de pedido. Nunca compartas contraseñas ni códigos de acceso.",
+    "ar": "مرحبًا، أنا سوليك!\n\nتابع حالة طلباتك في المشتريات وراجع رصيدك وسجل العمليات في المحفظة.\n\nللمساعدة، افتح الطلب واختر «مشكلة في الطلب». أرسل رقم الطلب فقط. لا تشارك كلمات المرور أو رموز الدخول.",
+    "hi": "नमस्ते, मैं सोलिक हूँ!\n\nखरीदारी में ऑर्डर की स्थिति और वॉलेट में बैलेंस व लेनदेन का इतिहास देखें।\n\nमदद के लिए ऑर्डर खोलें और «ऑर्डर में समस्या» चुनें। केवल ऑर्डर नंबर भेजें। पासवर्ड या लॉगिन कोड कभी साझा न करें।",
+    "zh": "你好，我是 Solik！\n\n在购买记录中查看订单状态，在钱包中查看余额和交易记录。\n\n需要帮助？打开订单并选择「订单问题」。只需提供订单编号，请勿发送密码或登录验证码。",
 }
 
 #: Команды в меню «/» для всех.

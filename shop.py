@@ -331,7 +331,7 @@ async def _buy_instant(uid: int, country: str) -> dict:
             state = await lzt.check_owned(int(r["item_id"]))
             if state == "invalid":
                 await db.run("UPDATE reserve SET status='dead' WHERE id=?", (r["id"],))
-                log.warning("резерв #%s невалиден — списан, LZT вернёт деньги", r["id"])
+                log.warning("резерв #%s невалиден — списан, компенсация не подтверждена", r["id"])
                 continue
             await db.run("UPDATE reserve SET checked_at=? WHERE id=?", (db.now(), r["id"]))
         price = price_kop(r["cost_kop"] / 100, promos.get(country, 0))
@@ -339,7 +339,9 @@ async def _buy_instant(uid: int, country: str) -> dict:
             await db.reserve_release(int(r["id"]))
             raise ShopError("no_money", need=price)
         oid = await db.create_order(uid, "reserve", int(r["item_id"]), country, int(r["cost_kop"]), price)
-        await db.finish_order(oid, r["phone"], r["password"], json.loads(r["info"] or "{}"))
+        if not await db.finish_order(oid, r["phone"], r["password"], json.loads(r["info"] or "{}")):
+            await _blocked_order(oid)
+            return await order_view(await db.get_order(oid))
         await _admin_note(f"{emoji.tag('⚡')} Мгновенная продажа #{oid}: {emoji.tag(flag(country))}{name_ru(country)} · "
                           f"{money(price)} (закупка {money(int(r['cost_kop']))})\n{await who(uid)}")
         return await order_view(await db.get_order(oid))
@@ -467,14 +469,26 @@ async def _fulfil(oid: int, item_id: int, cost: float, seller: dict | None = Non
         await db.run("UPDATE orders SET item_id=? WHERE id=?", (int(cand["id"]), oid))
     seller_info = {"seller": cand.get("seller", ""), "seller_id": cand.get("seller_id", 0)}
     # Продавец — в данные заказа: по нему считаются жалобы «не работает».
-    await db.finish_order(oid, got["phone"], got["password"], {**got["raw"], **seller_info},
-                          int(round(got["cost"] * 100)))
+    if not await db.finish_order(oid, got["phone"], got["password"], {**got["raw"], **seller_info},
+                          int(round(got["cost"] * 100))):
+        await _blocked_order(oid)
+        return
     _drop_lot(int(cand["id"]))
     await notify(uid, "done", order=oid, phone=got["phone"])
     swap = f" (замена после {len(tried) - 1} недоступн.)" if len(tried) > 1 else ""
     await _admin_note(f"{emoji.tag('🛒')} Продажа #{oid}: {emoji.tag(flag(order['country']))}{name_ru(order['country'])} · "
                       f"{money(int(order['price_kop']))} (закупка {money(int(round(got['cost'] * 100)))}){swap}\n"
                       f"{await who(uid)}")
+
+
+async def _blocked_order(oid):
+    row = await db.get_order(oid)
+    if row and row["error"] == "repeat_sale":
+        await _admin_note(f"Заказ #{oid} заблокирован. Совпадение с прошлой выдачей. "
+                          f"Возврат на баланс {money(row['price_kop'])}. "
+                          "Компенсация поставщика не подтверждена.")
+        if row["price_kop"]:
+            await notify(row["user_id"], "refund", order=oid, amount=money(row["price_kop"]))
 
 
 async def order_view(o) -> dict:
@@ -514,7 +528,7 @@ async def report(uid: int, oid: int) -> dict:
     cur = await db.run("UPDATE orders SET status='refunded', error='invalid' WHERE id=? AND status='done'", (oid,))
     if cur.rowcount == 1 and int(o["price_kop"]) > 0:
         await db.add_kop(uid, int(o["price_kop"]), "refund", f"invalid#{oid}")
-    await _admin_note(f"{emoji.tag('🛡')} Заказ #{oid} невалиден — LZT вернёт закупку, покупателю вернули "
+    await _admin_note(f"{emoji.tag('🛡')} Заказ #{oid} невалиден — компенсация LZT не подтверждена, покупателю вернули "
                       f"{money(int(o['price_kop']))}\n{await who(uid)}")
     await seller_strike(json.loads(o["info"] or "{}"))
     return {"result": "refunded"}
@@ -771,7 +785,9 @@ async def draw(force: bool = False) -> dict:
         return {"status": "open", "note": "нет приза"}
     src, item_id, cost, phone, pwd, info, c3 = prize
     oid = await db.create_order(winner, "giveaway", item_id, c3, cost, 0)
-    await db.finish_order(oid, phone, pwd, info)
+    if not await db.finish_order(oid, phone, pwd, info):
+        await _blocked_order(oid)
+        return {"status": "open", "note": "repeat_sale"}
     await db.run("UPDATE giveaways SET status='done', winner_id=?, order_id=? WHERE day=?", (winner, oid, day))
     await notify(winner, "won", order=oid)
     await _admin_note(f"{emoji.tag('🎁')} Конкурс {day}: победитель {await who(winner)}, приз {emoji.tag(flag(c3))}{name_ru(c3)} за {money(cost)}")
@@ -863,8 +879,11 @@ async def _ref_claim(uid: int) -> dict:
         raise ShopError("no_prize")
     src, item_id, cost, phone, pwd, info, c3 = prize
     oid = await db.create_order(uid, "ref", item_id, c3, cost, 0)
-    await db.finish_order(oid, phone, pwd, info)
-    await _admin_note(f"{emoji.tag('👥')} Реферальный приз #{oid}: {emoji.tag(flag(c3))}{name_ru(c3)} за {money(cost)}\n{await who(uid)}")
+    if not await db.finish_order(oid, phone, pwd, info):
+        await _blocked_order(oid)
+        await db.run("UPDATE users SET ref_used=ref_used-? WHERE id=?", (config.REF_GOAL, uid))
+        raise ShopError("no_prize")
+    await _admin_note(f"{emoji.tag('👥')} Реферальный приз #{oid}: {emoji.tag(flag(c3))}{name_ru(c3)}\n{await who(uid)}")
     return await order_view(await db.get_order(oid))
 
 

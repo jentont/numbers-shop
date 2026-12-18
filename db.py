@@ -125,6 +125,35 @@ def now() -> int:
     return int(time.time())
 
 
+def _phone_key(value):
+    import re
+    raw = re.sub(r"[() +.\s-]", "", str(value or ""))
+    raw = raw.removeprefix("00")
+    return raw if re.fullmatch(r"[0-9]{7,15}", raw) else None
+
+
+# TEMP keeps the guard bound to the connection that registers phone_key.
+_DUPLICATE_GUARD = """
+CREATE TEMP TRIGGER prevent_repeat BEFORE UPDATE OF status ON orders
+WHEN OLD.status='pending' AND NEW.status='done' AND EXISTS (
+    SELECT 1 FROM orders AS prev
+    WHERE prev.id<>NEW.id AND (prev.status='done' OR
+          (prev.status='refunded' AND (prev.phone<>'' OR prev.error='repeat_sale')))
+      AND ((NEW.item_id>0 AND prev.item_id=NEW.item_id)
+           OR phone_key(prev.phone)=phone_key(NEW.phone))
+)
+BEGIN
+    UPDATE orders SET status='refunded', error='repeat_sale', done_at=NEW.done_at,
+        cost_kop=NEW.cost_kop WHERE id=NEW.id;
+    UPDATE users SET kop=kop+NEW.price_kop WHERE id=NEW.user_id AND NEW.price_kop>0;
+    INSERT INTO ledger(user_id,delta,reason,ref,created_at)
+        SELECT NEW.user_id, NEW.price_kop, 'refund', 'order#'||NEW.id, NEW.done_at
+        WHERE NEW.price_kop>0;
+    SELECT RAISE(IGNORE);
+END;
+"""
+
+
 async def init(path=None) -> None:
     global _conn
     path = path or config.DB_PATH
@@ -136,6 +165,8 @@ async def init(path=None) -> None:
     await _conn.execute("PRAGMA busy_timeout=5000")
     await _conn.executescript(SCHEMA)
     await _migrate()
+    await _conn.create_function("phone_key", 1, _phone_key, deterministic=True)
+    await _conn.executescript(_DUPLICATE_GUARD)
     await load_overrides()        # настройки из /admin переживают перезапуск
 
 
@@ -472,10 +503,11 @@ async def create_order(uid: int, source: str, item_id: int, country: str,
     return int(cur.lastrowid)
 
 
-async def finish_order(oid: int, phone: str, password: str, info: dict, cost_kop: int | None = None) -> None:
-    await run("UPDATE orders SET status='done', phone=?, password=?, info=?, done_at=?, "
-              "cost_kop=COALESCE(?, cost_kop) WHERE id=?",
+async def finish_order(oid: int, phone: str, password: str, info: dict, cost_kop: int | None = None) -> bool:
+    cur = await run("UPDATE orders SET status='done', phone=?, password=?, info=?, done_at=?, "
+              "cost_kop=COALESCE(?, cost_kop) WHERE id=? AND status='pending'",
               (phone, password, json.dumps(info, ensure_ascii=False), now(), cost_kop, oid))
+    return cur.rowcount == 1
 
 
 async def fail_order(oid: int, error: str) -> aiosqlite.Row | None:

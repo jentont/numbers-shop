@@ -6,3 +6,7 @@ __pycache__/
 *.db.gz
 .claude/
 *.log
+
+users_*.csv
+*.sqlite
+*.sqlite3

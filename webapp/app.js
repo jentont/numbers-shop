@@ -438,6 +438,24 @@ async function buyInstant(c3) {
     if (e.message === "no_money") { S.amount = Math.max(S.me.topup_min, Math.ceil((e.data.need - S.me.balance) / 100)); topupSheet(); }
   }
 }
+function solikHelp(id) {
+  const labels = {
+    ru: ["Проблема с заказом", "Возможная повторная продажа", "Код не пришёл", "Не отправляйте пароли и коды. Сообщение откроется как черновик."],
+    en: ["Order issue", "Possible duplicate sale", "Code not received", "Never share passwords or codes. A draft will open."],
+    es: ["Problema con el pedido", "Posible venta duplicada", "No llegó el código", "No compartas contraseñas ni códigos. Se abrirá un borrador."],
+    zh: ["订单问题", "疑似重复出售", "未收到验证码", "请勿分享密码或验证码。将打开消息草稿。"],
+    hi: ["ऑर्डर में समस्या", "दोबारा बिक्री की आशंका", "कोड नहीं मिला", "पासवर्ड या कोड साझा न करें। संदेश का ड्राफ़्ट खुलेगा।"],
+    ar: ["مشكلة في الطلب", "اشتباه ببيع مكرر", "لم يصل الرمز", "لا تشارك كلمات المرور أو الرموز. ستفتح مسودة رسالة."]
+  };
+  const [title, duplicate, missing, hint] = labels[S.lang] || labels.en;
+  const user = S.me?.support;
+  if (!user || !/^[a-zA-Z0-9_]+$/.test(user)) return "";
+  return `<details class="solik-help"><summary>${ic("chat")}${title}</summary>
+    <p>${hint}</p>${[duplicate, missing].map(reason =>
+      `<button type="button" class="btn btn-wide" data-help="https://t.me/${user}?text=${encodeURIComponent("#" + id + " — " + reason)}">${reason}</button>`
+    ).join("")}</details>`;
+}
+
 function orderSheet(o) {
   clearTimeout(S.poll.order);
   if (o.status === "pending") {
@@ -459,6 +477,7 @@ function orderSheet(o) {
   const el = sheet(`
     <h2>${ic("check")} ${t("done_title")}</h2>
     <div class="sub">${flag(o.country)} ${esc(cn(o.country))} · #${o.id}${o.source === "giveaway" ? " · " + t("src_giveaway") : o.source === "ref" ? " · " + t("src_ref") : ""}</div>
+    ${solikHelp(o.id)}
     <small class="note" style="text-align:start;display:block">${t("phone")}</small>
     <div class="big-num"><b>${esc(o.phone || "—")}</b><button class="copy" type="button" data-copy="${esc(o.phone)}">${ic("copy")}</button></div>
     ${o.password ? `<small class="note" style="text-align:start;display:block">${t("password")}</small><div class="big-num"><b>${esc(o.password)}</b><button class="copy" type="button" data-copy="${esc(o.password)}">${ic("copy")}</button></div>` : ""}
@@ -468,6 +487,8 @@ function orderSheet(o) {
       <div class="note">${t("report_note", { h: o.guarantee_h })}</div>` : ""}`);
   el.onclick = async (e) => {
     const c = e.target.closest("[data-copy]"); if (c) return copy(c.dataset.copy);
+    const help = e.target.closest("[data-help]");
+    if (help) return openLink(help.dataset.help);
     const rep = e.target.closest("#report");
     if (rep) {
       rep.disabled = true; rep.innerHTML = ic("clock") + t("checking");
@@ -843,9 +864,7 @@ function bind() {
 // ── старт ───────────────────────────────────────────────────────────
 async function boot() {
   if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch {} }
-  const dark = tg ? tg.colorScheme === "dark" : (qs.get("theme") === "dark");
-  document.body.classList.toggle("dark", dark);
-  try { if (tg) { tg.setHeaderColor(dark ? "#0A0A0B" : "#F3F3F1"); tg.setBackgroundColor(dark ? "#0A0A0B" : "#F3F3F1"); } } catch {}
+  try { tg?.setHeaderColor("#0c0d11"); tg?.setBackgroundColor("#0c0d11"); } catch {}
   paintIcons(); bind(); loadCart(); renderCartBadge();
   try { S.me = await api("/api/me"); }
   catch { $("#boot").innerHTML = `<div class="empty">${ic("lock")}Open this app from the Telegram bot</div>`; return; }

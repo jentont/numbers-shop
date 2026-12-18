@@ -404,3 +404,129 @@ body.dark .star-dot { box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
 .subgate-in { width: 100%; max-width: 420px; text-align: center; }
 .subgate h2 { font: 900 24px/1.15 var(--display); margin: 6px 0 8px; }
 .subgate p { color: var(--text-2); margin-bottom: 20px; }
+
+/* Все характеристики лота из LZT */
+.specs { margin: 0 0 12px; }
+.specs details { background: var(--card); border-radius: 14px; padding: 4px 12px; }
+.specs summary { cursor: pointer; padding: 10px 0; font-weight: 800; display: flex; gap: 8px; align-items: center; list-style: none; }
+.specs summary::-webkit-details-marker { display: none; }
+.spec { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line, rgba(0,0,0,.06)); font-size: 14px; }
+.spec span { color: var(--hint); }
+.spec b { font-weight: 700; text-align: end; overflow-wrap: anywhere; }
+.spec.is-bad span, .spec.is-bad b { color: #e5383b; }
+.spec-alert { background: rgba(229, 56, 59, .1); color: #e5383b; font-weight: 800; border-radius: 12px;
+  padding: 10px 12px; margin-bottom: 8px; font-size: 14px; }
+.badge.is-bad { background: rgba(229, 56, 59, .12); color: #e5383b; }
+
+.solik, .solik-help {
+  background: #101115 url(solik-phones.png) right bottom / auto 100% no-repeat;
+  color: #fff;
+  border-radius: 24px;
+  margin: 12px 0 18px;
+  text-align: start;
+}
+.solik { padding: 22px 18px; min-height: 146px; display:flex; align-items:center; }
+.solik div { width: 54%; }
+.solik small { font: 700 10px Unbounded; letter-spacing: .24em; color:#cccdd4; }
+.solik h1 { font: 700 clamp(17px,5vw,25px)/1.25 Unbounded,sans-serif; margin:8px 0 0; overflow-wrap:anywhere; }
+.solik-help { background-size: 64px; background-position: right top; border-radius:18px; }
+.solik-help summary { display:flex; align-items:center; gap:9px; cursor:pointer; padding: 12px 72px 12px 16px; min-height:64px; font-weight:800; }
+.solik-help summary svg { width:20px; flex:none; }
+.solik-help[open] { padding-bottom:12px; }
+.solik-help p { margin: 6px 16px 12px; color:#dedee4; font-size:13px; }
+.solik-help .btn { background:white; color:#101115; width:calc(100% - 24px); margin:6px 12px 0; height:auto; min-height:44px; white-space:normal; }
+[dir=rtl] :is(.solik,.solik-help) { background-position-x:left; }
+[dir=rtl] .solik-help summary { padding-inline:16px 72px; }
+
+/* Solik */
+body.dark {
+  --bg:#0c0d11; --card:#191b21; --card-2:#242730; --line:#ffffff17;
+  --text:#fafafa; --text-2:#d5d7e0; --hint:#acafbc;
+  --hero:#12141a; --hero-text:white; --hero-hint:#c3c6d1;
+  --hero-fill:#ffffff16; --glass:#121319ea;
+  --shadow:inset 0 0 0 1px var(--line),0 6px 20px #0002;
+}
+body.dark, .tour, .subgate, .boot {
+  background: radial-gradient(ellipse at 80% 0%, #272a35, transparent 56vh),
+    radial-gradient(#ffffff25 .65px,transparent 1px) 0 0/41px 43px,var(--bg);
+  background-attachment: fixed;
+}
+.boot-mark, .logo-s, .wcard-s, .gw-card .gift, .tour-art .core, .subgate-in::before {
+  background: #101115 url(solik-phones.png) center/cover no-repeat;
+  color: transparent;
+  box-shadow:0 0 0 1px #ffffff30, 0 0 26px #e6ecff13;
+}
+.logo-s { border-radius:50%; width:42px; height:42px; }
+.logo-t b { letter-spacing:.08em; }
+.logo-t i { letter-spacing:.18em; font-size:10px; }
+.boot-mark,.subgate-in::before { width:128px; height:128px; border-radius:50%; }
+.subgate-in::before { content:""; display:block; margin:0 auto 20px; }
+.gw-card .gift, .tour-art .core { width:142px; height:142px; border-radius:50%; }
+.gw-card .gift .ic, .tour-art .core .ic { display:none; }
+.solik, .hero, .wcard, .gw-card, .sheet, .c-head {
+  box-shadow: inset 0 0 0 1px #ffffff19, 0 12px 30px #0003;
+}
+.solik { background-image:linear-gradient(90deg,#101115 46%, transparent 64%),url(solik-phones.png); background-size:100% 100%,auto 100%; }
+[dir=rtl] .solik { background-image:linear-gradient(-90deg,#101115 46%, transparent 64%),url(solik-phones.png); }
+.solik-home { margin-top:4px; }
+.hero, .gw-card, .wcard, .c-head {
+  background: radial-gradient(ellipse at top right,#343845,transparent 65%),radial-gradient(#fff3 .6px,transparent 1px) 0 0/27px 29px,#14151b;
+}
+.c-head { border-radius:22px; padding:16px; }
+.c-head h1 { overflow-wrap:anywhere; }
+.wcard::before { background: url(solik-phones.png) right top/145px auto no-repeat; mask-image:radial-gradient(circle at calc(100% - 65px) 70px,black 30px, transparent 85px); opacity:.55; }
+.wcard-s { visibility:hidden; }
+.wcard > b { font-size:clamp(23px,8vw,36px); overflow-wrap:anywhere; }
+.sheet { background:linear-gradient(165deg,#242732, #131419 200px); }
+.sheet-grip { background:#ffffff45; }
+.tabbar button.is-on, .btn-ink { box-shadow:0 0 18px #ffffff1f; }
+.tabbar button b { overflow-wrap:anywhere; }
+.tabbar { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media(max-width:360px) {
+  .solik {min-height:120px;padding:14px;}
+  .tabbar button b {font-size:10px;}
+  .logo-t i {display:none;}
+}
+.solik { background-image:linear-gradient(90deg,#101115 calc(100% - 104px), transparent calc(100% - 74px)),url(solik-phones.png); }
+[dir=rtl] .solik { background-image:linear-gradient(-90deg,#101115 calc(100% - 104px), transparent calc(100% - 74px)),url(solik-phones.png); }
+#gw .sec-h {flex-wrap:wrap;}
+.refc .grid2 {grid-template-columns:repeat(auto-fit,minmax(140px,1fr));}
+.refc .btn {padding-inline:8px;white-space:normal;}
+.gw-card {grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere;}
+.timer b {font-size:clamp(16px,5vw,24px);}
+#music {display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--card);border:1px solid var(--line);}
+#music svg {width:18px;height:18px}
+#music[aria-pressed=true] .mute {display:none}
+#music[aria-pressed=true] {color:#111;background:white}
+.winter-lights {height:36px;margin:-5px 0 0;pointer-events:none}
+.winter-lights ellipse {filter:drop-shadow(0 0 4px white);animation:glow 3s ease-in-out infinite alternate}
+@keyframes glow {from{opacity:.42} to{opacity:1}}
+#snow {position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:11}
+#snow i {position:absolute;top:-6px;background:white;border-radius:50%;animation:drift linear infinite}
+@keyframes drift {0%{transform:translate(0,0)}50%{transform:translate(-23px,52vh)}100%{transform:translate(12px,105vh)}}
+.h1::before,.sheet h2::before {content:"";display:inline-block;width:.92em;height:.92em;margin-inline-end:.42em;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='white' stroke-width='1.8' fill='none' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.34 7l17.32 10M3.34 17L20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-1-1-4M17 18l-1-4 4-1M4 13l4 1-1 4M17 6l-1 4 4 1'/%3E%3C/svg%3E")}
+@media(max-width:380px){.top-r,.logo{gap:5px}.logo-t b{font-size:14px}.logo-s{width:34px;height:34px}}
+@media(max-width:330px){.logo-t{display:none}}
+@media(prefers-reduced-motion:reduce){#snow{display:none}.winter-lights ellipse{animation:none}}
+
+.solik { background-size:100% 100%,auto 94%; background-position:center,right 5px center; background-image:linear-gradient(90deg,#101115 46%,transparent 60%),url(solik-phones.png); }
+[dir=rtl] .solik {background-position:center,left 5px center;background-image:linear-gradient(-90deg,#101115 46%,transparent 60%),url(solik-phones.png);}
+.logo-s {background-size:190%;background-position:22% 93%;}
+.solik, [dir=rtl] .solik {
+  position:relative; isolation:isolate; overflow:hidden;
+  background:radial-gradient(ellipse at top right,#343845,transparent 65%),radial-gradient(#fff3 .6px,transparent 1px) 0 0/27px 29px,#14151b;
+}
+.solik::after,.gw-card .gift {
+  content:""; position:absolute; inset-inline-end:0; top:4px;
+  width:min(45%,154px); height:auto; aspect-ratio:1; opacity:.65;
+  background:black url(solik-scenes.png) 0 0/200% 200% no-repeat;
+  mix-blend-mode:screen; border-radius:0; box-shadow:none;
+  mask-image:linear-gradient(black 42%,transparent 100%); pointer-events:none;
+}
+[data-screen=orders] .solik::after {background-position:100% 0}
+.solik-home::after {transform:scaleX(-1)}
+.gw-card {isolation:isolate;text-align:start;justify-items:start;padding:18px}
+.gw-card .gift {background-position:0 100%;top:10px;width:min(42%,145px)}
+.gw-card h2 {width:64%;min-height:110px;display:flex;align-items:center;font-size:clamp(16px,5vw,22px);position:relative}
+.gw-card p {max-width:none;position:relative}
+.gw-card .timer,.gw-card small {justify-self:center;text-align:center}
