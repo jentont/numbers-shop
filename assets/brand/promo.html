@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:U;src:url(../../webapp/fonts/Unbounded-Black.ttf)}
+@font-face{font-family:M;src:url(../../webapp/fonts/Manrope.ttf)}
+*{box-sizing:border-box}
+body{margin:0;color:white;background:#08090c;font-family:M}
+main{width:720px;height:720px;overflow:hidden;position:relative;text-align:center;isolation:isolate;background:radial-gradient(ellipse at 50% 62%,#575962 0%,#1d2027 42%,transparent 73%),radial-gradient(#fff3 .6px,transparent 1px) 0 0/19px 19px,#090a0d}
+header{display:flex;align-items:center;justify-content:center;gap:14px;font:14px U;letter-spacing:4px;padding-top:37px}
+header:before,header:after{content:'';width:65px;height:1px;background:linear-gradient(90deg,transparent,#ddd)}
+header:after{transform:rotate(180deg)}
+h1{font:159px/.99 U;letter-spacing:-9px;margin:17px 9px 0 0;color:transparent;background:linear-gradient(#fff 25%,#d1d2d7 64%,#626773 94%);background-clip:text}
+.ring{position:absolute;top:254px;left:-42px;width:810px;height:260px;transform:rotate(-17deg);border:1.6px solid #ffffff83;border-radius:100%;box-shadow:0 0 14px #ffffff12,inset 0 0 14px #ffffff12}
+.ring:before,.ring:after{content:'';position:absolute;top:34px;right:114px;width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 0 20px 4px white}
+.ring:after{top:auto;bottom:32px;left:123px;width:7px;height:7px}
+img{position:absolute;left:86px;width:548px;top:166px;mix-blend-mode:screen;mask-image:linear-gradient(black 66%,transparent 97%)}
+footer{position:absolute;bottom:0;width:100%;padding:80px 0 42px;background:linear-gradient(transparent,#090a0def 62%)}
+p{font:800 27px M;letter-spacing:-.6px;margin:0 0 20px;text-shadow:0 2px 8px #000}
+b{display:inline-flex;align-items:center;gap:24px;padding:15px 26px;background:white;color:#101115;font:800 21px M;border-radius:50px;box-shadow:0 0 40px #fff2}
+svg{width:24px;height:24px}
+@media(min-height:1000px){
+main{height:1280px}header{padding-top:183px}h1{margin-top:37px}
+img{width:710px;left:5px;top:351px}.ring{top:494px;height:358px}
+footer{bottom:0;padding:145px 0 198px}p{font-size:33px;margin-bottom:32px}b{font-size:25px;padding:20px 36px}
+}
+
+@media(min-aspect-ratio: 16/10){
+main{width:1280px;background-position:280px 0,0 0;background-repeat:no-repeat,repeat}
+header,h1,footer{width:724px}
+header{padding-top:157px;font-size:17px}
+h1{margin-top:23px;font-size:167px}
+footer{bottom:141px;padding:0;background:none}
+p{font-size:30px;margin-bottom:32px}
+b{font-size:24px;padding:18px 32px}
+img{left:630px;width:675px;top:51px;transform:scaleX(-1);mask-image:linear-gradient(black 76%,transparent 100%)}
+.ring{left:564px;top:218px;transform:rotate(22deg)}
+}
+@media(max-width:520px){
+main{width:512px;height:512px}
+header,footer{display:none}
+h1{display:none}
+img{width:486px;left:13px;top:30px;mask-image:none}
+.ring{top:192px;left:-32px;width:576px;height:170px}
+.ring:before{right:69px;top:22px}
+}
+</style><main><header>SOLUTIONS NUMBERS</header><h1>SOLIK</h1><div class="ring"></div><img src="solik-source.png"><footer><p>Заказы и баланс в одном месте</p><b>Открыть Mini App<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></b></footer></main>
+
