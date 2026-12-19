@@ -589,8 +589,7 @@ body.dark, .tour, .subgate, .boot {
 
 /* Match the close-up on the subscription card. */
 .boot-mark,.logo-s,.tour-art .core {
-  background:#101115 url(solik-portrait.png) 40% -36% / 120% auto no-repeat;
-  transform:scaleX(-1);
+  background:#101115 url(solik-portrait.png) 50% -150% / 106% auto no-repeat;
 }
 .solik::after,[data-screen=orders] .solik::after,.gw-card .gift,.wcard::before {
   background: url(solik-portrait.png) center top / 120% auto no-repeat;

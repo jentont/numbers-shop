@@ -50,8 +50,12 @@ img{width:486px;left:13px;top:30px;mask-image:none}
 }
 @media(aspect-ratio:1/1){
   main{width:100vw;height:100vh;background:radial-gradient(ellipse at 50% 49%,#4a4e59,transparent 71%),radial-gradient(#fff3 .6px,transparent 1px) 0 0/19px 19px,#090a0d}
-  header,h1,footer,.ring{display:none}
-  img{width:120%;left:-8%;top:7%;transform:scaleX(-1);mask-image:none}
+  header,h1,footer{display:none}
+  .ring{width:94%;height:43%;left:3%;top:28%;transform:rotate(-24deg);border:.36vw solid #e7edffbd;mask-image:linear-gradient(90deg,black 10%,transparent 23% 74%,black 89%);mask-clip:no-clip;box-shadow:0 0 2vw #cddaff55,inset 0 0 2vw #cddaff33}
+  .ring::before,.ring::after{width:2.4vw;height:2.4vw;box-shadow:0 0 1vw white,0 0 3vw .7vw #cad9ff}
+  .ring::before{top:calc(50% - 1.2vw);right:-1.4vw}
+  .ring::after{bottom:calc(50% - 1.2vw);left:-1.4vw}
+  img{width:106%;left:-3%;top:9%;transform:none;mask-image:none}
 }
 </style><main><header>SOLUTIONS NUMBERS</header><h1>SOLIK</h1><div class="ring"></div><img src="solik-source.png"><footer><p>Заказы и баланс в одном месте</p><b>Открыть Mini App<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></b></footer></main>
 
