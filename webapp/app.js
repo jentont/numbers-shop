@@ -786,17 +786,33 @@ const TOUR = [
 ];
 function tour(step = 0) {
   $("#tour").hidden = false; $("#app").hidden = true;
-  const s = TOUR[step], pos = [[-8, 18], [78, 4], [86, 72], [2, 80]];
-  $("#tour-stage").innerHTML = `<div class="tour-art"><div class="ring"></div><div class="disc"></div>
-    ${s.sats.map((x, i) => `<div class="sat" style="left:${pos[i][0]}%;top:${pos[i][1]}%">${x.startsWith("fl:") ? flagImg(x.slice(3)) : ic(x)}</div>`).join("")}
-    <div class="core">${ic(s.core)}</div></div>`;
+  const first = step === 0;
+  $("#tour").classList.toggle("welcome", first);
+  $("#tour-stage").innerHTML = `<div class="intro-scene scene-${step}" aria-hidden="true">
+    <div class="intro-brand">SOLUTIONS</div><div class="intro-orbit"></div><div class="intro-cat"></div>
+    ${first ? "" : `<div class="intro-icon">${ic(TOUR[step].core)}</div>`}
+  </div>`;
+  const greetings = {ru:"Привет, я Солик!",en:"Hi, I’m Solik!",es:"¡Hola, soy Solik!",ar:"مرحبًا، أنا سوليك!",hi:"नमस्ते, मैं सोलिक हूँ!",zh:"你好，我是 Solik！"};
+  const choices = $("#tour-choices");
+  choices.hidden = !first;
+  if (first) {
+    choices.innerHTML = Object.entries(LANGS).map(([k,v]) =>
+      `<button type="button" aria-pressed="${S.lang === k}" data-choice="${k}">${v}</button>`).join("");
+    choices.onclick = e => {
+      const b = e.target.closest("[data-choice]");
+      if (!b || b.dataset.choice === S.lang) return;
+      S.lang = b.dataset.choice;
+      applyI18n(); haptic(); tour(0);
+      api("/api/lang", {lang:S.lang}).catch(() => {});
+    };
+  }
   $("#tour-step").textContent = t("step", { n: step + 1, m: TOUR.length });
-  $("#tour-title").textContent = t("tour" + step + "_t");
-  $("#tour-text").textContent = t("tour" + step + "_x");
+  $("#tour-title").textContent = first ? greetings[S.lang] || greetings.en : t("tour" + step + "_t");
+  $("#tour-text").textContent = first ? t("tour0_t") : t("tour" + step + "_x");
   $("#tour-dots").innerHTML = TOUR.map((_, i) => `<i class="${i === step ? "is-on" : ""}"></i>`).join("");
   $("#tour-next").textContent = step === TOUR.length - 1 ? t("start") : t("next");
   $("#tour-lang").innerHTML = ic("lang") + LANGS[S.lang];
-  $("#tour-lang").hidden = step !== 0;
+  $("#tour-lang").hidden = true;
   $("#tour-skip").textContent = t("skip");
   $("#tour-next").onclick = () => { haptic(); step < TOUR.length - 1 ? tour(step + 1) : endTour(); };
   $("#tour-skip").onclick = endTour;
