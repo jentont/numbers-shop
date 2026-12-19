@@ -2,7 +2,7 @@
 
 Откуда берутся (по приоритету):
 1. Ручные замены админа: /emoji_set 📱 <премиум-эмодзи> — хранятся в settings.emoji_map.
-2. Пак владельца t.me/addemoji/tgiosicons (EMOJI_PACK): символ эмодзи → custom_emoji_id.
+2. FlagsEmoji, AnimatedRemixIcons и резервный EMOJI_PACK: символ эмодзи → custom_emoji_id.
 3. Свой белый набор numbers_icons_by_<бот> (assets/emoji, создаётся командой /emoji).
 
 Если для символа нет премиум-эмодзи ни в одном источнике, на его месте
@@ -25,7 +25,10 @@ import config
 log = logging.getLogger("numbers.emoji")
 DIR = config.BASE_DIR / "assets" / "emoji"
 TITLE = "Solutions Numbers"
-PACK = os.getenv("EMOJI_PACK", "tgiosicons").strip()
+PACK = "AnimatedRemixIcons"
+FLAGS = "FlagsEmoji"
+MARKET_ICON = "5438349459199142834"
+FALLBACK_PACK = os.getenv("EMOJI_PACK", "tgiosicons").strip()
 
 #: файл своего набора → эмодзи, которыми его вставлять (первый — основной).
 MAP = {
@@ -51,7 +54,18 @@ def _norm(ch: str) -> str:
 
 
 def get(ch: str) -> str | None:
-    return ID.get(ch) or ID.get(_norm(ch))
+    return ID.get(_norm(ch)) or ID.get(ch)
+
+
+def button_icon(ch: str) -> str:
+    alternatives = {
+        "🛒": "🛍📦🏪", "📖": "📚📘📄", "👤": "👥👨", "🌐": "🌍🌎",
+        "💬": "📩✉📞", "🎁": "🏆🎉", "💳": "👛💰", "🔎": "🔍",
+    }
+    for candidate in (ch, *alternatives.get(_norm(ch), ""), "✨", "⭐", "🔹"):
+        if cid := get(candidate):
+            return cid
+    return MARKET_ICON
 
 
 def tag(ch: str) -> str:
@@ -77,7 +91,10 @@ async def _read(bot: Bot, name: str, source: str, into: dict[str, str]) -> int:
     n = 0
     for st in pack.stickers:
         if st.custom_emoji_id and st.emoji:
-            for key in (st.emoji, _norm(st.emoji)):
+            symbol = _norm(st.emoji)
+            if source == "flags" and not (len(symbol) == 2 and all(0x1F1E6 <= ord(c) <= 0x1F1FF for c in symbol)):
+                continue
+            for key in (st.emoji, symbol):
                 if key not in into:
                     into[key] = st.custom_emoji_id
                     SOURCES[key] = source
@@ -87,7 +104,7 @@ async def _read(bot: Bot, name: str, source: str, into: dict[str, str]) -> int:
 
 
 async def load(bot: Bot) -> int:
-    """Собирает ID: ручные замены → пак tgiosicons → свой набор."""
+    """Собирает ID: ручные замены → флаги → иконки → резервные наборы."""
     import db
     found: dict[str, str] = {}
     SOURCES.clear()
@@ -99,9 +116,10 @@ async def load(bot: Bot) -> int:
         found[ch] = str(cid)
         found[_norm(ch)] = str(cid)
         SOURCES[ch] = SOURCES[_norm(ch)] = "override"
-    total = 0
-    if PACK:
-        total += await _read(bot, PACK, "pack", found)
+    total = await _read(bot, FLAGS, "flags", found)
+    total += await _read(bot, PACK, "pack", found)
+    if FALLBACK_PACK and FALLBACK_PACK.lower() not in (PACK.lower(), FLAGS.lower()):
+        total += await _read(bot, FALLBACK_PACK, "fallback", found)
     if config.BOT_USERNAME:
         total += await _read(bot, pack_name(), "own", found)
     ID.clear()

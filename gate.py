@@ -130,7 +130,8 @@ async def check(c: CallbackQuery) -> None:
     except TelegramAPIError:
         pass
     u = await db.get_user(c.from_user.id)
-    await b._send(c.bot, c.from_user.id, b.menu_text(lang, c.from_user.first_name, int(u["kop"]) if u else 0),
+    await b.load_menu()
+    await b._send(c.bot, c.from_user.id, b.menu_text(lang, c.from_user.first_name, int(u["kop"]) if u else 0, c.from_user.id, c.from_user.username or ""),
                   b.menu_kb, lang)
     if PENDING.pop(c.from_user.id, "") == "gw":
         await b._gw_card(c.bot, c.from_user.id, c.from_user.id, lang)

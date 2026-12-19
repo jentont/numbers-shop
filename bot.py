@@ -46,7 +46,10 @@ def _e(ch: str) -> str:
 
 
 def _btn(text: str, ch: str, **kw) -> InlineKeyboardButton:
-    icon = emoji.get(ch) if _icons_on() else None
+    market = ch == "📱" and kw.get("web_app") is not None
+    if market and "style" not in kw:
+        kw["style"] = "primary"
+    icon = (emoji.MARKET_ICON if market else emoji.button_icon(ch)) if _icons_on() else None
     if icon:
         return InlineKeyboardButton(text=text, icon_custom_emoji_id=icon, **kw)
     # Без премиум-иконки — только текст: обычный эмодзи на кнопку не ставим.
@@ -86,7 +89,7 @@ def menu_kb(lang: str) -> InlineKeyboardMarkup:
     wa = _webapp()
     import textmode as tm  # текстовая версия: тот же магазин кнопками в чате
     if wa:
-        style = MENU["style"] if MENU["style"] in ("primary", "success", "danger") else None
+        style = None if MENU["style"] == "plain" else MENU["style"] or "primary"
         rows.append([_btn(t("open"), "📱", web_app=wa, style=style)])
     rows.append([_btn(tm.tt("catalog", lang), "🛒", callback_data="tm:cat:all:0"),
                  _btn(tm.tt("profile", lang), "👤", callback_data="tm:p")])
@@ -98,19 +101,28 @@ def menu_kb(lang: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def menu_text(lang: str, name: str, kop: int) -> str:
+def menu_text(lang: str, name: str, kop: int, uid: int = 0, username: str = "") -> str:
+    import re
+    from textmode import tt
+    values = {
+        "name": html.escape(name or "Solik"), "balance": shop.money(kop),
+        "id": str(uid), "username": html.escape("@" + username.lstrip("@") if username else "—"),
+        "lang": html.escape(i18n.LANGS.get(lang, lang)),
+        "wave": _e("👋"), "wallet": _e("💳"), "profile": _e("👤"), "gift": _e("🎁"),
+    }
     if MENU["text"]:
-        # Свой текст из админки; {name} и {balance} подставляются, если есть.
-        return MENU["text"].replace("{name}", html.escape(name or "")).replace("{balance}", shop.money(kop))
-    return (f"{_e('👋')} <b>{html.escape(i18n.t('hi', lang, name=name or 'friend'))}</b>\n\n"
-            f"{_e('📱')} {i18n.t('menu', lang, m=config.markup_pct())}\n\n"
-            f"{_e('💳')} <b>{shop.money(kop)}</b>")
+        return re.sub(r"\{([a-z]+)\}", lambda m: values.get(m[1], m[0]), MENU["text"])
+    greeting = ("Привет, " + values["name"] + "!") if lang == "ru" else html.escape(
+        i18n.t("hi", lang, name=name or "Solik"))
+    return (f"{values['wave']} <b>{greeting}</b>\n\n"
+            f"<blockquote>{values['wallet']} <b>{tt('balance', lang)}</b>  {values['balance']}\n"
+            f"{values['profile']} ID  <code>{uid}</code></blockquote>\n"
+            f"{html.escape(i18n.t('menu', lang, m=config.markup_pct()))}")
 
 
 async def _send(bot: Bot, chat_id: int, text: str, kb_fn, lang: str, photo: bool = True) -> None:
     """Шлёт меню. Отбили иконки или премиум-эмодзи — повторяет без них."""
     global _icons_off_at
-    await load_menu()
     for attempt in range(2):
         kb = kb_fn(lang)
         try:
@@ -171,7 +183,8 @@ async def start(m: Message, command: CommandObject) -> None:
         gate.PENDING[m.from_user.id] = args
         return await gate.send(m.bot, m.chat.id, lang)
     await shop.ref_subscribed(m.from_user.id)
-    await _send(m.bot, m.chat.id, menu_text(lang, m.from_user.first_name, int(u["kop"])), menu_kb, lang)
+    await load_menu()
+    await _send(m.bot, m.chat.id, menu_text(lang, m.from_user.first_name, int(u["kop"]), m.from_user.id, m.from_user.username or ""), menu_kb, lang)
     if args == "gw":
         await _gw_card(m.bot, m.chat.id, m.from_user.id, lang)
 
@@ -204,7 +217,7 @@ async def howto(c: CallbackQuery) -> None:
 @router.callback_query(F.data == "lang")
 async def lang_menu(c: CallbackQuery) -> None:
     items = list(i18n.LANGS.items())
-    rows = [[InlineKeyboardButton(text=name, callback_data=f"setlang:{code}") for code, name in items[i:i + 3]]
+    rows = [[_btn(name, "🌐", callback_data=f"setlang:{code}") for code, name in items[i:i + 3]]
             for i in range(0, len(items), 3)]
     await c.message.answer(f"{_e('🌐')} Language / Язык", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
     await c.answer()
@@ -221,7 +234,8 @@ async def set_lang(c: CallbackQuery) -> None:
         await c.message.delete()
     except TelegramAPIError:
         pass
-    await _send(c.bot, c.from_user.id, menu_text(code, c.from_user.first_name, int(u["kop"])), menu_kb, code)
+    await load_menu()
+    await _send(c.bot, c.from_user.id, menu_text(code, c.from_user.first_name, int(u["kop"]), c.from_user.id, c.from_user.username or ""), menu_kb, code)
     await c.answer(i18n.LANGS[code])
 
 

@@ -252,10 +252,10 @@ def pager_row(prefix: str, page: int, pages: int) -> list:
         return []
     row = []
     if page > 0:
-        row.append(IB(text="‹", callback_data=f"{prefix}:{page - 1}"))
-    row.append(IB(text=f"{page + 1} / {pages}", callback_data="tm:noop"))
+        row.append(b._btn("‹", "⬅️", callback_data=f"{prefix}:{page - 1}"))
+    row.append(b._btn(f"{page + 1} / {pages}", "📖", callback_data="tm:noop"))
     if page < pages - 1:
-        row.append(IB(text="›", callback_data=f"{prefix}:{page + 1}"))
+        row.append(b._btn("›", "➡️", callback_data=f"{prefix}:{page + 1}"))
     return row
 
 
@@ -303,7 +303,7 @@ def flag_e(c3: str) -> str:
 def country_btn(x: dict, lang: str) -> IB:
     text = f"{cname(x['country'], lang)} · {tt('from', lang)} {shop.money(x['from'])}"
     data = f"tm:c:{x['country']}:cheap:0"
-    icon = emoji.get(flag(x["country"])) or (emoji.get("⚡") if x["instant"] else None)
+    icon = emoji.get(flag(x["country"])) or emoji.button_icon("🌐")
     # Есть мгновенная выдача — кнопка синяя; иконка — премиум-флаг или молния.
     return IB(text=text, callback_data=data, icon_custom_emoji_id=icon if b._icons_on() else None,
               style="primary" if x["instant"] else None)
@@ -331,7 +331,7 @@ async def menu(c: CallbackQuery) -> None:
     u = await db.get_user(c.from_user.id)
     WAIT.pop(c.from_user.id, None)
     await b.load_menu()
-    await show(c, b.menu_text(lang, c.from_user.first_name, int(u["kop"])), b.menu_kb(lang))
+    await show(c, b.menu_text(lang, c.from_user.first_name, int(u["kop"]), c.from_user.id, c.from_user.username or ""), b.menu_kb(lang))
     await c.answer()
 
 
@@ -348,7 +348,7 @@ async def catalog(c: CallbackQuery) -> None:
     pages = max(1, (len(items) + PER_C - 1) // PER_C)
     page = min(max(0, page), pages - 1)
     chunk = items[page * PER_C:(page + 1) * PER_C]
-    regs = [IB(text=("• " if r == region else "") + tt(f"reg_{r}", lang), callback_data=f"tm:cat:{r}:0")
+    regs = [b._btn(("• " if r == region else "") + tt(f"reg_{r}", lang), "🌐", callback_data=f"tm:cat:{r}:0")
             for r in REGIONS]
     rows = [regs[:3], regs[3:]]
     for i in range(0, len(chunk), 2):
@@ -388,7 +388,7 @@ async def country(c: CallbackQuery) -> None:
     rows = []
     if inst:
         rows.append([b._btn(tt("instant_btn", lang, p=shop.money(inst["price"])), "⚡", callback_data=f"tm:bi:{c3}")])
-    rows.append([IB(text=("• " if s == sort else "") + tt(f"sort_{s}", lang), callback_data=f"tm:c:{c3}:{s}:0")
+    rows.append([b._btn(("• " if s == sort else "") + tt(f"sort_{s}", lang), "📊", callback_data=f"tm:c:{c3}:{s}:0")
                  for s in ("cheap", "new", "old")])
     for x in chunk:
         tags = []
@@ -398,8 +398,8 @@ async def country(c: CallbackQuery) -> None:
             tags.append("2FA")
         if x["session_days"]:
             tags.append(f"{x['session_days']}{tt('days', lang)}")
-        rows.append([IB(text=f"{mask(c3, x['id'])} · {' · '.join(tags) + ' · ' if tags else ''}{shop.money(x['price'])}",
-                        callback_data=f"tm:l:{x['id']}")])
+        rows.append([b._btn(f"{mask(c3, x['id'])} · {' · '.join(tags) + ' · ' if tags else ''}{shop.money(x['price'])}",
+                        flag(c3), callback_data=f"tm:l:{x['id']}")])
     rows.append(pager_row(f"tm:c:{c3}:{sort}", page, pages))
     rows.append(nav(lang, "tm:cat:all:0"))
     text = (f"{flag_e(c3)} <b>{html.escape(cname(c3, lang))}</b> +{dial(c3)}\n"
@@ -472,10 +472,10 @@ def _legal(lang: str) -> tuple:
 async def ask_terms(c: CallbackQuery, lang: str, back: str) -> None:
     text, btn, terms, privacy, _, _ = _legal(lang)
     lg = "ru" if lang == "ru" else "en"
-    links = ([IB(text=terms, url=f"{config.WEBAPP_URL}/terms?lang={lg}"),
-              IB(text=privacy, url=f"{config.WEBAPP_URL}/privacy?lang={lg}")]
-             if config.webapp_enabled() else [IB(text=terms, callback_data="tm:legal:terms"),
-                                              IB(text=privacy, callback_data="tm:legal:privacy")])
+    links = ([b._btn(terms, "📖", url=f"{config.WEBAPP_URL}/terms?lang={lg}"),
+              b._btn(privacy, "🛡", url=f"{config.WEBAPP_URL}/privacy?lang={lg}")]
+             if config.webapp_enabled() else [b._btn(terms, "📖", callback_data="tm:legal:terms"),
+                                              b._btn(privacy, "🛡", callback_data="tm:legal:privacy")])
     await show(c, f"{b._e('🛡')} {text.format(n=config.MAX_PER_DAY)}",
                kb([links, [b._btn(btn, "✅", callback_data=f"tm:acc:{back}")], nav(lang, back)]))
     await c.answer()
@@ -569,8 +569,8 @@ async def orders(c: CallbackQuery) -> None:
     rows = []
     for o in items[page * PER_O:(page + 1) * PER_O]:
         st = tt(f"st_{o['status']}", lang)
-        rows.append([IB(text=f"{o['phone'] or mask(o['country'], o['id'])} · {st}",
-                        callback_data=f"tm:od:{o['id']}")])
+        rows.append([b._btn(f"{o['phone'] or mask(o['country'], o['id'])} · {st}",
+                        flag(o["country"]), callback_data=f"tm:od:{o['id']}")])
     rows.append(pager_row("tm:o", page, pages))
     rows.append(nav(lang, "tm:cat:all:0"))
     await show(c, f"{b._e('🛒')} <b>{tt('orders', lang)}</b>" + ("" if items else f"\n\n{tt('orders_empty', lang)}"), kb(rows))
@@ -640,7 +640,7 @@ async def profile(c: CallbackQuery) -> None:
     rows = [[b._btn(tt("topup", lang), "➕", callback_data="tm:t")],
             [b._btn(tt("send", lang), "📢", callback_data="tm:s"), b._btn(tt("promo", lang), "🏷", callback_data="tm:pr")],
             [b._btn(tt("friends", lang), "👥", callback_data="tm:r"), b._btn(tt("orders", lang), "🛒", callback_data="tm:o:0")],
-            [IB(text=_legal(lang)[2], callback_data="tm:legal:terms"), IB(text=_legal(lang)[3], callback_data="tm:legal:privacy")],
+            [b._btn(_legal(lang)[2], "📖", callback_data="tm:legal:terms"), b._btn(_legal(lang)[3], "🛡", callback_data="tm:legal:privacy")],
             [b._btn(tt("menu", lang), "🏷", callback_data="tm:menu")]]
     await show(c, text, kb(rows))
     await c.answer()
@@ -653,7 +653,7 @@ async def show_topup(c: CallbackQuery, lang: str, need: int = 0) -> None:
     amounts = [100, 250, 500, 1000]
     if need > 0:
         amounts = sorted({max(int(config.TOPUP_MIN), -(-need // 100))} | set(amounts))[:4]
-    rows = [[IB(text=f"{a} ₽", callback_data=f"tm:ta:{a}") for a in amounts],
+    rows = [[b._btn(f"{a} ₽", "💳", callback_data=f"tm:ta:{a}") for a in amounts],
             [b._btn(tt("own_amount", lang), "✏️", callback_data="tm:tc")],
             nav(lang, "tm:p")]
     await show(c, text, kb(rows))
@@ -677,7 +677,7 @@ async def methods(target, lang: str, rub: int) -> None:
     rows = []
     for m in crypto.methods():
         label = m["title"] + (f" · {tt('stars_note', lang)}" if m["id"] == "stars" else "")
-        rows.append([IB(text=label, callback_data=f"tm:pay:{m['id']}:{rub}")])
+        rows.append([b._btn(label, "💳", callback_data=f"tm:pay:{m['id']}:{rub}")])
     rows.append(nav(lang, "tm:t"))
     text = f"{b._e('💳')} {tt('pick_method', lang, p=f'{rub} ₽')}"
     if isinstance(target, CallbackQuery):
@@ -714,7 +714,7 @@ async def pay(c: CallbackQuery) -> None:
     text = f"{b._e('💳')} {inv['title']}: <b>{inv['amount']} {inv['asset']}</b> = {rub} ₽"
     if provider == "ton":
         text += f"\n\n{tt('ton_hint', lang, a=inv['amount'], c=inv['comment'])}\n<code>{inv['wallet']}</code>"
-    rows = [[IB(text=tt("pay", lang), url=inv["pay_url"])] if inv["pay_url"] else [],
+    rows = [[b._btn(tt("pay", lang), "💳", url=inv["pay_url"])] if inv["pay_url"] else [],
             [b._btn(tt("check_pay", lang), "🔎", callback_data=f"tm:ck:{inv['invoice_id']}")],
             nav(lang, "tm:p")]
     await show(c, text, kb(rows))

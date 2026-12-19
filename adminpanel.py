@@ -147,11 +147,7 @@ def bt(text: str, ch: str, cb: str | None = None, style: str | None = None, **kw
 
 
 def ib(text: str, cb: str, style: str | None = None) -> InlineKeyboardButton:
-    """Кнопка без иконки — только текст без эмодзи (листание, фильтры)."""
-    kw: dict[str, Any] = {"text": text, "callback_data": cb}
-    if style:
-        kw["style"] = style
-    return InlineKeyboardButton(**kw)
+    return b._btn(text, "🔹", callback_data=cb, style=style)
 
 
 def kb(*rows: list[InlineKeyboardButton] | None) -> InlineKeyboardMarkup:
@@ -930,7 +926,9 @@ MEDIA_NAME = {"photo": "фото", "animation": "GIF", "video": "видео", "n
 async def v_menu(aid: int, note: str = "") -> Screen:
     kind = await db.get_setting("menu_media_kind")
     mtext = await db.get_setting("menu_text")
-    style = await db.get_setting("menu_button_style")
+    style = await db.get_setting("menu_button_style") or "primary"
+    if style == "plain":
+        style = ""
     sname = dict(STYLES).get(style, "обычная")
     warn = ""
     if mtext and kind != "none" and len(_visible(mtext)) > 1024:
@@ -962,20 +960,11 @@ def _visible(html_text: str) -> str:
 async def menu_preview(bot: Bot, aid: int, name: str) -> str:
     kind = await db.get_setting("menu_media_kind")
     fid = await db.get_setting("menu_media_id")
-    text = await db.get_setting("menu_text")
-    style = await db.get_setting("menu_button_style")
+    await b.load_menu()
     u = await db.get_user(aid)
-    if not text:
-        try:
-            text = b.menu_text("ru", name, int(u["kop"]) if u else 0)
-        except Exception:  # noqa: BLE001
-            text = h(config.BRAND)
+    text = b.menu_text("ru", name, int(u["kop"]) if u else 0, aid, (u["username"] or "") if u else "")
     try:
         markup = b.menu_kb("ru")
-        if style:
-            rows = [[btn.model_copy(update={"style": style}) if btn.web_app else btn for btn in row]
-                    for row in markup.inline_keyboard]
-            markup = InlineKeyboardMarkup(inline_keyboard=rows)
     except Exception:  # noqa: BLE001
         markup = None
     try:
@@ -1408,6 +1397,8 @@ async def r_menu_text(c, aid, p):
     return ask(aid, "mtext", "ap:m", "\n".join([
         head("📋", "Текст главного меню"), SEP,
         "Пришлите текст с оформлением: жирный, курсив, ссылки, спойлеры и премиум-эмодзи сохранятся.",
+        "Данные пользователя\n<code>{name} {username} {id} {balance} {lang}</code>",
+        "Премиум-эмодзи\n<code>{wave} {wallet} {profile} {gift}</code>",
         "С медиа подпись — не больше 1024 символов.",
     ]))
 
@@ -1429,7 +1420,7 @@ async def r_menu_style(c, aid, p):
     s = "" if s == "plain" else s
     if s not in dict(STYLES):
         return None
-    await db.set_setting("menu_button_style", s)
+    await db.set_setting("menu_button_style", s or "plain")
     await say(c, f"Кнопка: {dict(STYLES)[s]}")
     return await v_menu(aid)
 
