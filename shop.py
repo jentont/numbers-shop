@@ -234,6 +234,8 @@ async def home() -> dict:
         "buy_paused": LZT_STATE["buy_paused"] and not config.LZT_DEMO,
         # Каталог пуст из-за сбоя маркета, а не потому, что товара нет.
         "market_down": not countries and bool(LZT_STATE["error"]),
+        "catalog_loading": not countries and not config.LZT_DEMO
+                           and not LZT_STATE["ok_at"] and not LZT_STATE["error"],
     }
 
 

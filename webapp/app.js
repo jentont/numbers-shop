@@ -278,14 +278,20 @@ function renderCountries() {
   if (S.csort === "up") list.sort((a, b) => a.from - b.from);
   else if (S.csort === "down") list.sort((a, b) => b.from - a.from);
   else if (S.csort === "name") list.sort((a, b) => cn(a.country).localeCompare(cn(b.country), S.lang));
-  $("#ccount").textContent = t("ccount", { n: list.length });
-  if (!h.countries.length && !h.market_down) {
+  const loading = {ru:"Загружаем каталог…", en:"Loading catalog…", es:"Cargando catálogo…", ar:"جارٍ تحميل القائمة…", hi:"कैटलॉग लोड हो रहा है…", zh:"正在加载目录…"};
+  $("#ccount").textContent = h.countries.length ? t("ccount", { n: list.length }) : "";
+  if (!h.countries.length && (h.catalog_loading || h.market_down)) {
+    const message = h.market_down ? t("market_down") : loading[S.lang] || loading.en;
+    $("#countries").innerHTML = `<div class="empty" role="status" style="grid-column:1/-1">${ic("clock")}${esc(message)}</div>`;
+    $("#c-pager").innerHTML = "";
+    return;
+  }
+  if (!h.countries.length) {
     const empty = {ru:"В каталоге пока нет товаров", en:"The catalog is empty for now", es:"Por ahora no hay productos", ar:"لا توجد منتجات حالياً", hi:"अभी कोई सामान उपलब्ध नहीं है", zh:"暂无商品"};
     $("#countries").innerHTML = `<div class="empty" style="grid-column:1/-1">${ic("clock")}${empty[S.lang] || empty.en}</div>`;
     $("#c-pager").innerHTML = "";
     return;
   }
-  if (!list.length && h.market_down) { $("#countries").innerHTML = `<div class="empty" style="grid-column:1/-1">${ic("clock")}${t("market_down")}</div>`; $("#c-pager").innerHTML = ""; return; }
   $("#countries").innerHTML = list.length ? slice(list, "c").map((c) => `
     <button class="ctile" type="button" data-country="${c.country}">
       ${flag(c.country)}
