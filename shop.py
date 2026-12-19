@@ -61,7 +61,7 @@ def _lock(uid: int) -> asyncio.Lock:
 def allowed_lot(lot: dict | None) -> bool:
     """Продаём только то, что сами показали: Telegram, наши страны, без
     спамблока и только разрешённого происхождения (никаких stealer/phishing)."""
-    if not lot or lot["country"] not in COUNTRIES:
+    if not lot or lot["country"] in HIDDEN_COUNTRIES or lot["country"] not in COUNTRIES:
         return False
     if lot["cost"] <= 0 or lot["cost"] > config.LZT_MAX_PRICE:
         return False
@@ -188,16 +188,23 @@ async def snapshot_worker() -> None:
         await asyncio.sleep(config.CRAWL_EVERY)
 
 
+HIDDEN_COUNTRIES = frozenset({"RUS", "UKR"})
+
+
 async def home() -> dict:
     """Главный экран: страны с ценой «от», новинки дня, акции, завоз, мгновенные."""
     promos = await _promos()
     ready = await db.reserve_ready()
     instant: dict[str, list] = {}
     for r in ready:
+        if r["country"] in HIDDEN_COUNTRIES:
+            continue
         instant.setdefault(r["country"], []).append(r)
     countries, fresh = [], []
     day_ago = time.time() - 86400
     for c3, (_, lots) in SNAP.items():
+        if c3 in HIDDEN_COUNTRIES:
+            continue
         if not lots and c3 not in instant:
             continue
         cheapest = min((x["cost"] for x in lots), default=None)
@@ -209,7 +216,7 @@ async def home() -> dict:
             "promo": promos.get(c3, 0),
         })
         fresh += [x for x in lots if x["published"] >= day_ago]
-    total_lots = sum(len(v[1]) for v in SNAP.values())
+    total_lots = sum(c["count"] for c in countries)
     countries.sort(key=lambda x: (-(x["instant"] > 0), -x["count"]))
     fresh.sort(key=lambda x: -x["published"])
     inst_cards = []
@@ -219,8 +226,8 @@ async def home() -> dict:
     return {
         "countries": countries,
         "fresh": [_public(x, promos) for x in fresh[:12]],
-        "promos": [{"country": c, "percent": p} for c, p in promos.items()],
-        "arrivals": ARRIVALS[:10],
+        "promos": [{"country": c, "percent": p} for c, p in promos.items() if c not in HIDDEN_COUNTRIES],
+        "arrivals": [r for r in ARRIVALS if r["country"] not in HIDDEN_COUNTRIES][:10],
         "instant": inst_cards,
         "demo": config.LZT_DEMO,
         "total": total_lots,
@@ -232,7 +239,7 @@ async def home() -> dict:
 
 async def lots(country: str, f: dict) -> list[dict]:
     """Лоты страны с фильтрами витрины."""
-    if country not in COUNTRIES:
+    if country in HIDDEN_COUNTRIES or country not in COUNTRIES:
         return []
     items = await lzt.search(country=country, pages=3)
     if items:
@@ -320,6 +327,8 @@ async def buy_instant(uid: int, country: str) -> dict:
 
 
 async def _buy_instant(uid: int, country: str) -> dict:
+    if country in HIDDEN_COUNTRIES:
+        raise ShopError("sold_out")
     await guard(uid)
     promos = await _promos()
     for r in await db.reserve_ready(country):
@@ -636,6 +645,8 @@ async def keep_reserve() -> None:
             await db.run("UPDATE reserve SET checked_at=? WHERE id=?", (db.now(), r["id"]))
     per = max(1, config.RESERVE_SIZE // len(config.RESERVE_COUNTRIES))
     for c3 in config.RESERVE_COUNTRIES:
+        if c3 in HIDDEN_COUNTRIES:
+            continue
         have = len(await db.reserve_ready(c3))
         if have >= per:
             continue
