@@ -596,8 +596,19 @@ async def load_overrides() -> None:
     config.apply_overrides({r["key"][4:]: r["value"] for r in rows})
 
 
+async def save_subscription(channel: str, url: str) -> None:
+    """Сохранить ID и приглашение одновременно, без промежуточного старого URL."""
+    await run("INSERT INTO settings(key,value) VALUES ('cfg:CHANNEL',?),('cfg:CHANNEL_URL',?),"
+              "('cfg:SUB_REQUIRED','1') ON CONFLICT(key) DO UPDATE SET value=excluded.value", (channel, url))
+    config.apply_overrides({"CHANNEL": channel, "CHANNEL_URL": url, "SUB_REQUIRED": "1"})
+
+
 async def set_override(name: str, raw: str) -> bool:
     if name not in config.EDITABLE or config.apply_overrides({name: raw}):
         return False
+    if name == "CHANNEL":
+        await run("INSERT INTO settings(key,value) VALUES ('cfg:CHANNEL',?),('cfg:CHANNEL_URL',?) "
+                  "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (raw, config.CHANNEL_URL))
+        return True
     await set_setting(f"cfg:{name}", raw)
     return True

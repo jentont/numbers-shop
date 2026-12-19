@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-os.environ.update(LZT_DEMO="1", CHANNEL="@solutions_test", SUB_REQUIRED="1", RESERVE_SIZE="0", BOT_TOKEN="1:TEST",
+os.environ.update(LZT_DEMO="1", CHANNEL="@solutions_test", CHANNEL_ID="", CHANNEL_URL="", SUB_REQUIRED="1", RESERVE_SIZE="0", BOT_TOKEN="1:TEST",
                   WEBAPP_URL="", DEV_AUTH="1", ADMIN_IDS="777", DB_PATH=str(Path(tempfile.mkdtemp()) / "g.db"))
 sys.path.insert(0, str(ROOT))
 
@@ -29,6 +29,7 @@ import emoji  # noqa: E402
 import gate  # noqa: E402
 import shop  # noqa: E402
 import textmode  # noqa: E402
+import config
 import web  # noqa: E402
 
 SENT: list[tuple[str, str, object, dict]] = []
@@ -143,7 +144,7 @@ async def main():
     BROKEN["on"] = True
     shop.forget_sub(2)
     await go(msg(2, "/start"))
-    check("бот не админ канала → людей не блокируем", "tm:cat:all:0" in buttons())
+    check("ошибка проверки → доступ закрыт", "sub:check" in buttons() and "Не удалось" in last_text())
     check("и админу пришло предупреждение", any("Не могу проверить подписку" in t for _, t, _, _ in SENT))
     BROKEN["on"] = False
 
@@ -164,6 +165,38 @@ async def main():
     check("после подписки /api/sub → можно", (await r.json())["need_sub"] is False)
     r = await client.get("/api/home", headers=H)
     check("после подписки API открыт", r.status == 200)
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    invite = "https://t.me/+Private_test"
+    channel = -1001234567890
+    adminpanel.v_setting_ask(777, adminpanel.setting_names().index("CHANNEL"))
+    w = adminpanel.WAIT[777]
+    m = SimpleNamespace(forward_origin=SimpleNamespace(type="channel", chat=SimpleNamespace(id=channel)),
+                        answer=AsyncMock(), bot=SimpleNamespace(id=1,
+                        get_chat=AsyncMock(return_value=SimpleNamespace(type="channel", title="Test")),
+                        get_chat_member=AsyncMock(return_value=SimpleNamespace(status="member"))))
+    await adminpanel.in_set(m, 777, w, "post")
+    m.forward_origin = None
+    await adminpanel.in_set(m, 777, w, invite)
+    check("без прав админа сохраняем прежний канал", config.CHANNEL == "@solutions_test")
+    m.bot.get_chat_member.return_value.status = "administrator"
+    await adminpanel.in_set(m, 777, w, invite)
+    config.apply_overrides({"CHANNEL": "@placeholder"})
+    await db.load_overrides()
+    check("приватный канал и приглашение восстановлены", config.CHANNEL == str(channel)
+          and config.CHANNEL_URL == invite and config.SUB_REQUIRED)
+    UNSUB.add(3)
+    me = await (await client.get("/api/me", headers=H)).json()
+    check("кэш другого канала не даёт доступ", me["need_sub"] and me["channel"] == invite)
+    check("проверка по числовому ID", any(n == "GetChatMember" and d["chat_id"] == channel for n, _, _, d in SENT))
+    await go(msg(3, "/start"))
+    check("баннер с приватным приглашением", SENT[-1][0] == "SendPhoto" and invite in buttons()
+          and str(channel) not in last_text())
+    UNSUB.remove(3)
+    check("после одобрения открыт доступ", not (await (await client.post("/api/sub", headers=H, data="{}")).json())["need_sub"])
+    await db.set_override("CHANNEL", "@solutions_test")
+    await db.load_overrides()
+    check("старая ссылка удалена", config.CHANNEL_URL == "https://t.me/solutions_test")
     await client.close()
 
     print("Никаких обычных эмодзи")

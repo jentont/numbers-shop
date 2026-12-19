@@ -92,7 +92,7 @@ async def _user(req: web.Request, gate_check: bool = True) -> dict:
     import gate
     if (gate_check and gate.active() and uid not in config.ADMIN_IDS and req.path not in ("/api/me", "/api/lang")
             and not await shop.is_subscribed(uid)):
-        raise web.HTTPForbidden(text=json.dumps({"error": "need_sub", "channel": config.CHANNEL_URL}),
+        raise web.HTTPForbidden(text=json.dumps({"error": "need_sub", **_channel_info(uid)}),
                                 content_type="application/json")
     if len(_hits) > 100_000:
         _hits.clear()
@@ -122,16 +122,21 @@ async def _body(req: web.Request) -> dict:
 
 # ── Маршруты ──────────────────────────────────────────────────────────
 
+def _channel_info(uid):
+    return {"channel": config.CHANNEL_URL, "channel_name": config.channel_label(),
+            "sub_error": shop.sub_error(uid) or not config.CHANNEL_URL}
+
+
 async def me(req):
     u = await _user(req)
     return ok({
         "id": u["id"], "name": u["name"], "lang": i18n.pick(u["lang"]), "balance": u["kop"],
         "tour_done": bool(u["tour_done"]), "brand": config.BRAND, "methods": crypto.methods(),
         "star_rub": config.STAR_RUB, "stars_markup": config.STARS_MARKUP, "topup_min": config.TOPUP_MIN,
-        "channel": config.CHANNEL_URL, "support": config.SUPPORT.lstrip("@"), "markup": config.MARKUP,
+        "support": config.SUPPORT.lstrip("@"), "markup": config.MARKUP,
         "bot": config.BOT_USERNAME, "demo": config.LZT_DEMO, "terms_ok": bool(u["terms_at"]),
         "banned": bool(u["banned"]), "max_per_day": config.MAX_PER_DAY,
-        "need_sub": await _need_sub(u["id"]), "channel_name": config.CHANNEL,
+        "need_sub": await _need_sub(u["id"]), **_channel_info(u["id"]),
     })
 
 
@@ -148,7 +153,7 @@ async def recheck_sub(req):
     need = await _need_sub(u["id"])
     if not need:
         await shop.ref_subscribed(u["id"])
-    return ok({"need_sub": need})
+    return ok({"need_sub": need, **_channel_info(u["id"])})
 
 
 async def accept(req):

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -42,8 +43,20 @@ ADMIN_IDS = {int(x) for x in _s("ADMIN_IDS").replace(" ", "").split(",") if x.ls
 WEBAPP_URL = _s("WEBAPP_URL").rstrip("/")              # https-адрес, где открыт этот сервер
 PORT = _i("PORT", 8090)
 SUPPORT = _s("SUPPORT")                                # @ник поддержки
-CHANNEL = _s("CHANNEL")                                # @канал для конкурса (бот — админ канала)
-CHANNEL_URL = _s("CHANNEL_URL") or (f"https://t.me/{CHANNEL.lstrip('@')}" if CHANNEL.startswith("@") else "")
+def channel_url(channel: str, url: str) -> str:
+    if re.fullmatch(r"-100[0-9]+", channel):
+        return url if re.fullmatch(r"https://t[.]me/(?:[+]|joinchat/)[A-Za-z0-9_-]+", url) else ""
+    if re.fullmatch(r"@[A-Za-z0-9_]+", channel):
+        return url or f"https://t.me/{channel[1:]}"
+    return ""
+
+
+def channel_label() -> str:
+    return CHANNEL if CHANNEL.startswith("@") else BRAND
+
+
+CHANNEL = _s("CHANNEL_ID") or _s("CHANNEL")
+CHANNEL_URL = channel_url(CHANNEL, _s("CHANNEL_URL"))
 BRAND = _s("BRAND", "Solutions Numbers")
 
 #: Вход в витрину без Telegram: http://localhost:8090/?dev=<id>. Только для проверки.
@@ -186,6 +199,7 @@ def _cast(name: str, raw: str):
 
 def apply_overrides(values: dict[str, str]) -> list[str]:
     """Применяет настройки {"MARKUP": "0.12", ...}. Возвращает имена, которые не подошли."""
+    previous = CHANNEL
     bad = []
     g = globals()
     for name, raw in values.items():
@@ -196,7 +210,7 @@ def apply_overrides(values: dict[str, str]) -> list[str]:
             g[name] = _cast(name, raw)
         except (TypeError, ValueError):
             bad.append(name)
-    if "CHANNEL" in values and "CHANNEL_URL" not in values:
-        ch = g["CHANNEL"]
-        g["CHANNEL_URL"] = f"https://t.me/{ch.lstrip('@')}" if ch.startswith("@") else g["CHANNEL_URL"]
+    if "CHANNEL" in values or "CHANNEL_URL" in values:
+        fallback = CHANNEL_URL if previous == CHANNEL else ""
+        g["CHANNEL_URL"] = channel_url(CHANNEL, values.get("CHANNEL_URL", fallback).strip())
     return bad

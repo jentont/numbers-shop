@@ -702,33 +702,38 @@ def _mask(name: str) -> str:
     return name[:1] + "•" * max(2, min(5, len(name) - 1)) if name else "—"
 
 
-_subs: dict[int, tuple[float, bool]] = {}
+_subs: dict[int, tuple[str, float, bool | None]] = {}
 
 
 def forget_sub(uid: int) -> None:
     _subs.pop(uid, None)
 
 
-async def is_subscribed(uid: int) -> bool:
-    """Подписан ли на CHANNEL. Ответ кэшируется: подписан — на 5 минут, нет — на 15 секунд."""
-    if not config.CHANNEL:
-        return True
-    if bot is None:
-        return False
+def sub_error(uid: int) -> bool:
     hit = _subs.get(uid)
-    if hit and time.time() - hit[0] < (300 if hit[1] else 15):
-        return hit[1]
-    try:
-        m = await bot.get_chat_member(config.CHANNEL, uid)
-    except Exception as exc:  # noqa: BLE001 — бот не админ канала, канал переименован
-        # Проверить нельзя — не блокируем людей, а сообщаем админу (раз в час).
-        log.warning("проверка подписки %s: %s", uid, exc)
-        await _admin_note(f"{emoji.tag('🛡')} Не могу проверить подписку на {html.escape(config.CHANNEL)}: "
-                          f"{html.escape(str(exc))[:200]}\nСделайте бота админом канала. Пока пропускаю всех.",
-                          key="sub_check")
+    return bool(hit and hit[0] == config.CHANNEL and hit[2] is None)
+
+
+async def is_subscribed(uid: int) -> bool:
+    channel = config.CHANNEL
+    if not channel:
         return True
+    hit = _subs.get(uid)
+    if hit and hit[0] == channel and time.monotonic() - hit[1] < (60 if hit[2] else 5):
+        return bool(hit[2])
+    try:
+        target = int(channel) if channel.startswith("-100") else channel
+        m = await bot.get_chat_member(target, uid)
+    except Exception as exc:
+        _subs[uid] = (channel, time.monotonic(), None)
+        log.warning("Ошибка проверки подписки: %s", type(exc).__name__)
+        await _admin_note(f"{emoji.tag('🛡')} Не могу проверить подписку. Проверьте ID канала "
+                          "и права администратора бота. Доступ до проверки закрыт.", key="sub_check")
+        return False
+    if channel != config.CHANNEL:
+        return False
     ok = m.status in ("member", "administrator", "creator") or (m.status == "restricted" and getattr(m, "is_member", False))
-    _subs[uid] = (time.time(), ok)
+    _subs[uid] = (channel, time.monotonic(), ok)
     if len(_subs) > 200_000:
         _subs.clear()
     return ok

@@ -4,20 +4,17 @@
 канала). Админы проходят всегда. Оплата звёздами, /terms и /privacy
 пропускаются, чтобы деньги не потерялись и документы были доступны.
 
-Если Telegram не даёт проверить подписку (бот не админ канала, канал
-переименовали) — людей не блокируем, а один раз пишем админу: иначе
-одна ошибка в настройках закрыла бы магазин для всех.
+При ошибке проверки доступ остаётся закрытым до подтверждения.
 """
 from __future__ import annotations
 
 import html
 import logging
-import time
 from typing import Any, Awaitable, Callable
 
 from aiogram import BaseMiddleware, F, Router
 from aiogram.exceptions import TelegramAPIError
-from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message, TelegramObject
+from aiogram.types import FSInputFile, CallbackQuery, InlineKeyboardMarkup, Message, TelegramObject
 
 import config
 import db
@@ -67,9 +64,31 @@ def markup(lang: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
+def unavailable(lang: str) -> str:
+    return {"ru": "Не удалось проверить подписку. Попробуйте ещё раз чуть позже.",
+            "es": "No se pudo verificar. Inténtalo más tarde.",
+            "hi": "अभी जाँच नहीं हो सकी। बाद में फिर कोशिश करें।",
+            "ar": "تعذّر التحقق. حاول لاحقًا.",
+            "zh": "暂时无法验证，请稍后重试。"}.get(lang, "Unable to verify. Please try again later.")
+
+
 async def send(bot, chat_id: int, lang: str) -> None:
     import bot as b
-    text = f"{b._e('📢')} " + texts(lang)[0].format(ch=html.escape(config.CHANNEL))
+    import shop
+    text = f"{b._e('📢')} " + texts(lang)[0].format(ch=html.escape(config.channel_label()))
+    if lang == "ru" and config.CHANNEL.startswith("-100"):
+        text = (f"{b._e('📢')} <b>Подпишитесь на наш канал</b>\n\n"
+                "Вступите по приглашению и нажмите «Проверить подписку». "
+                "Если отправили заявку, дождитесь её одобрения.")
+    if shop.sub_error(chat_id) or not config.CHANNEL_URL:
+        text = unavailable(lang)
+    banner = config.BASE_DIR / "webapp" / "subscription.jpg"
+    if lang == "ru" and banner.is_file():
+        try:
+            await bot.send_photo(chat_id, FSInputFile(banner), caption=text, reply_markup=markup(lang))
+            return
+        except (TelegramAPIError, OSError):
+            log.warning("Не удалось отправить баннер подписки")
     try:
         await bot.send_message(chat_id, text, reply_markup=markup(lang))
     except TelegramAPIError:
@@ -106,7 +125,7 @@ class SubGate(BaseMiddleware):
         lang = await lang_of(user.id)
         if isinstance(event, CallbackQuery):
             try:
-                await event.answer(texts(lang)[3], show_alert=True)
+                await event.answer(unavailable(lang) if shop.sub_error(user.id) else texts(lang)[3], show_alert=True)
             except TelegramAPIError:
                 pass
             await send(event.bot, user.id, lang)
@@ -122,7 +141,7 @@ async def check(c: CallbackQuery) -> None:
     shop.forget_sub(c.from_user.id)          # перепроверяем по-настоящему, без кэша
     lang = await lang_of(c.from_user.id)
     if active() and not await shop.is_subscribed(c.from_user.id):
-        return await c.answer(texts(lang)[3], show_alert=True)
+        return await c.answer(unavailable(lang) if shop.sub_error(c.from_user.id) else texts(lang)[3], show_alert=True)
     await c.answer()
     await shop.ref_subscribed(c.from_user.id)   # друг засчитывается пригласившему сразу
     try:

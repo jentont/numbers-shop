@@ -367,7 +367,7 @@ SETTING_INFO = {
     "GUARANTEE_H": "Часов на жалобу «не работает»",
     "TOPUP_MIN": "Минимальное пополнение, ₽",
     "LZT_MAX_PRICE": "Дороже — не продаём, ₽",
-    "CHANNEL": "Канал (@username)",
+    "CHANNEL": "Канал (@username или ID)",
     "CHANNEL_URL": "Ссылка на канал",
     "SUPPORT": "Поддержка (@ник или ссылка)",
     "SUB_REQUIRED": "Обязательная подписка на канал",
@@ -1011,6 +1011,8 @@ def v_setting_ask(aid: int, idx: int) -> Screen:
     kind = config.EDITABLE[name]
     hint = {int: "целое число", float: "число, можно с точкой", list: "через запятую, «-» — пусто",
             str: "текст, «-» — пусто"}.get(kind, "значение")
+    if name == "CHANNEL":
+        hint = "для включения обязательной подписки на приватный канал перешлите пост или пришлите ID вида -100… и ссылку https://t.me/+… через пробел"
     back = f"ap:s:{CTX.get(aid, {}).get('sp', '0')}"
     return ask(aid, "set", back, "\n".join([
         head("🔑", h(name)), h(SETTING_INFO.get(name, "")), SEP,
@@ -1854,6 +1856,39 @@ async def in_mtext(m, aid, w, text):
 
 async def in_set(m, aid, w, text):
     name = w["name"]
+    if name == "CHANNEL":
+        origin = getattr(m, "forward_origin", None)
+        if getattr(origin, "type", None) == "channel":
+            text = str(origin.chat.id)
+        if "pending_channel" in w:
+            text = w["pending_channel"] + " " + text
+        if text.startswith("-100"):
+            channel, _, url = text.partition(" ")
+            if not re.fullmatch(r"-100[0-9]{1,13}", channel):
+                return await m.answer("Нужен ID канала вида -1001234567890.")
+            if not url:
+                w["pending_channel"] = channel
+                return await m.answer("Теперь пришлите пригласительную ссылку этого канала https://t.me/+…")
+            url = config.channel_url(channel, url.strip())
+            if not url:
+                return await m.answer("Нужна ссылка-приглашение https://t.me/+… или https://t.me/joinchat/…")
+            try:
+                chat = await m.bot.get_chat(int(channel))
+                member = await m.bot.get_chat_member(int(channel), m.bot.id)
+            except TelegramAPIError:
+                return await m.answer("Нет доступа к каналу. Проверьте ID и назначьте бота администратором.")
+            if chat.type != "channel" or member.status != "administrator":
+                return await m.answer("Выберите канал и назначьте бота его администратором.")
+            import gate
+            await db.save_subscription(channel, url)
+            WAIT.pop(aid, None)
+            return await m.answer(f"Обязательная подписка включена · <b>{h(chat.title)}</b>\n"
+                                  "Проверьте, что приглашение открывает именно этот канал.",
+                                  reply_markup=gate.markup("ru"))
+        if text not in ("-", "—") and not re.fullmatch(r"@[A-Za-z0-9_]+", text):
+            return await m.answer("Пришлите @username, ID вида -100… или перешлите пост канала.")
+    if name == "CHANNEL_URL" and config.CHANNEL.startswith("-100") and not config.channel_url(config.CHANNEL, text):
+        return await m.answer("Нужна пригласительная ссылка вида https://t.me/+…")
     if name not in config.EDITABLE or not text:
         return await m.answer("Нужно значение текстом")
     kind = config.EDITABLE[name]

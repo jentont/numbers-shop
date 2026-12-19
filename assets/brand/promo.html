@@ -41,5 +41,17 @@ img{width:486px;left:13px;top:30px;mask-image:none}
 .ring{top:192px;left:-32px;width:576px;height:170px}
 .ring:before{right:69px;top:22px}
 }
+
+@media(min-aspect-ratio:16/10){
+  header,h1,footer{width:654px}
+  h1{font-size:147px}
+  img{left:540px;width:848px;top:59px;mask-image:none}
+  .ring{mask-image:linear-gradient(90deg,black 9%,transparent 14%,transparent 94%,black)}
+}
+@media(aspect-ratio:1/1){
+  main{width:100vw;height:100vh;background:radial-gradient(ellipse at 50% 49%,#4a4e59,transparent 71%),radial-gradient(#fff3 .6px,transparent 1px) 0 0/19px 19px,#090a0d}
+  header,h1,footer,.ring{display:none}
+  img{width:120%;left:-8%;top:7%;transform:scaleX(-1);mask-image:none}
+}
 </style><main><header>SOLUTIONS NUMBERS</header><h1>SOLIK</h1><div class="ring"></div><img src="solik-source.png"><footer><p>Заказы и баланс в одном месте</p><b>Открыть Mini App<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></b></footer></main>
 

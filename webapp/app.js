@@ -86,7 +86,7 @@ async function api(path, body) {
 }
 function errText(e) {
   const code = (e && e.message) || "err";
-  if (code === "need_sub") { subGate(); return t("sub_fail"); }
+  if (code === "need_sub") { Object.assign(S.me, e.data); subGate(); return t(S.me.sub_error ? "err" : "sub_fail"); }
   if (code.startsWith("min:")) return t("min_amount", { p: money(+code.slice(4) * 100) });
   if (code === "no_money") return t("no_money", { p: money(Math.max(0, e.data.need - S.me.balance)) });
   if (code === "price_changed") return t("price_changed", { p: money(e.data.price) });
@@ -751,18 +751,28 @@ function subGate(after) {
   }
   el.hidden = false;
   el.innerHTML = `<div class="subgate-in">
-      <div class="accept-ic">${ic("megaphone")}</div>
+      ${S.lang === "ru" ? '<img class="sub-banner" alt="" src="static/subscription.jpg">' : ic("megaphone")}
       <h2>${t("sub_title")}</h2>
-      <p>${t("sub_text", { ch: esc(S.me.channel_name || "") })}</p>
+      <p>${S.lang === "ru" ? "Вступите в канал и вернитесь сюда для проверки. Если отправили заявку, дождитесь одобрения." : t("sub_text", { ch: esc(S.me.channel_name || "") })}</p>
+      <p role="status" id="sub-status" hidden></p>
       <button class="btn btn-ink btn-wide" id="sub-go" type="button">${ic("external")}${t("sub_btn")}</button>
       <button class="btn btn-soft btn-wide" id="sub-check" type="button" style="margin-top:8px">${ic("check")}${t("sub_check")}</button>
     </div>`;
+  const status = $("#sub-status");
+  const report = (failed) => {
+    status.hidden = false;
+    status.textContent = failed ? (S.lang === "ru" ? "Проверка временно недоступна. Попробуйте позже." : t("err")) : t("sub_fail");
+  };
+  $("#sub-go").hidden = !S.me.channel;
+  if (S.me.sub_error) report(true);
   $("#sub-go").onclick = () => openLink(S.me.channel);
   $("#sub-check").onclick = async () => {
     try {
       const r = await api("/api/sub", {});
-      if (r.need_sub) { notifyH("error"); return toast(t("sub_fail")); }
-    } catch { return toast(t("err")); }
+      Object.assign(S.me, r);
+      $("#sub-go").hidden = !r.channel;
+      if (r.need_sub) { notifyH("error"); return report(r.sub_error); }
+    } catch { return report(true); }
     notifyH("success"); el.hidden = true; S.me.need_sub = false;
     if (after) after(); else if (!S.me.tour_done) tour(0); else { $("#app").hidden = false; openTab(S.tab); }
   };

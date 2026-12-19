@@ -243,7 +243,7 @@ async def _gw_card(bot: Bot, chat_id: int, uid: int, lang: str) -> None:
     st = await shop.giveaway_state(uid)
     rows = []
     if config.CHANNEL_URL:
-        rows.append([_btn(config.CHANNEL or "Channel", "📢", url=config.CHANNEL_URL)])
+        rows.append([_btn(config.channel_label(), "📢", url=config.CHANNEL_URL)])
     if not st["joined"]:
         rows.append([_btn(JOIN.get(lang, JOIN["en"]), "🎁", callback_data="gw:join")])
     if config.webapp_enabled():
