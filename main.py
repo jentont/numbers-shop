@@ -10,9 +10,11 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import logging
+import os
 
 from aiohttp import web
 
+from bootstrap_users import restore_if_empty
 import config
 import crypto
 import db
@@ -96,6 +98,11 @@ async def run_bot():
 
 async def main() -> None:
     await db.init()
+    try:
+        restore_if_empty(config.DB_PATH, os.getenv("DB_BOOTSTRAP_KEY", "").strip())
+    except Exception:
+        await db.close()
+        raise
     runner = web.AppRunner(webmod.app())
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", config.PORT).start()
